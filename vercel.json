@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["icn1"],
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/api/pollen", "destination": "/api/uv?kind=pollen" },
+    { "source": "/api/rainfcst", "destination": "/api/radar?fcst=1" }
+  ]
+}

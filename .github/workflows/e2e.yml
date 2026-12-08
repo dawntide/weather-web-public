@@ -1,0 +1,37 @@
+# PR마다 단위 테스트 + 주요 화면 E2E. 비공개 저장소라 Actions 무료 시간(월 2,000분)을 아끼려고
+# main 푸시에는 돌리지 않고(머지 전 PR에서 이미 통과), 같은 PR의 이전 실행은 취소한다. 1회 약 2~3분.
+name: e2e
+
+on:
+  pull_request:
+    branches: [main]
+    paths-ignore: ["**/*.md", "db/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # playwright install --with-deps의 apt 단계가 가끔 9분 넘게 걸려(2026-10-27) 테스트 전에 잘린다
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      # 헤드리스 셸만 받는다(전체 크로미움보다 작다)
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
